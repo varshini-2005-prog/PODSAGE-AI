@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎧 Intelligent Podcast Summarization System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        /* Header */
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+        
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        /* Main Layout */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* Upload Section */
+        .upload-section {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .upload-section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+        
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9ff;
+        }
+        
+        .upload-area:hover {
+            background: #f0f2ff;
+            border-color: #764ba2;
+        }
+        
+        .upload-area.dragover {
+            background: #e6e9ff;
+            border-color: #764ba2;
+            transform: scale(1.02);
+        }
+        
+        .upload-area p {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+        
+        .upload-area small {
+            color: #999;
+            display: block;
+            margin-top: 10px;
+        }
+        
+        #audioFile {
+            display: none;
+        }
+        
+        .file-info {
+            margin-top: 15px;
+            padding: 10px;
+            background: #f0f2ff;
+            border-radius: 8px;
+            color: #667eea;
+            display: none;
+        }
+        
+        .file-info.show {
+            display: block;
+        }
+        
+        /* Button */
+        .btn-submit {
+            width: 100%;
+            padding: 15px;
+            margin-top: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-submit:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-submit:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        /* Results Section */
+        .results-section {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .results-section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        /* Result Cards */
+        .result-card {
+            background: #f8f9ff;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+        }
+        
+        .result-card h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+        
+        .result-card p, .result-card div {
+            color: #333;
+            line-height: 1.6;
+            word-wrap: break-word;
+        }
+        
+        /* Emotion Indicator */
+        .emotion-indicator {
+            display: inline-block;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        
+        .emotion-positive {
+            background: #c8e6c9;
+            color: #2e7d32;
+        }
+        
+        .emotion-negative {
+            background: #ffcdd2;
+            color: #c62828;
+        }
+        
+        .emotion-neutral {
+            background: #fff9c4;
+            color: #f57f17;
+        }
+        
+        /* Explanation Details */
+        .explanation-details {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+        
+        .keywords {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .keyword-tag {
+            background: #667eea;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+        
+        /* Statistics */
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 15px 0;
+        }
+        
+        .stat {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 3px solid #764ba2;
+        }
+        
+        .stat-label {
+            color: #999;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+        
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        /* Loading Spinner */
+        .spinner {
+            display: none;
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .spinner.show {
+            display: block;
+        }
+        
+        /* Error/Success Messages */
+        .message {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .message.show {
+            display: block;
+        }
+        
+        .message.error {
+            background: #ffcdd2;
+            color: #c62828;
+            border-left: 4px solid #c62828;
+        }
+        
+        .message.success {
+            background: #c8e6c9;
+            color: #2e7d32;
+            border-left: 4px solid #2e7d32;
+        }
+        
+        /* Footer */
+        footer {
+            text-align: center;
+            color: white;
+            margin-top: 40px;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <h1>🎧 Intelligent Podcast Summarization</h1>
+            <p>Upload audio → Get summary with emotion detection & AI explanations</p>
+        </header>
+        
+        <!-- Main Content -->
+        <div class="main-content">
+            
+            <!-- Left: Upload Section -->
+            <div class="upload-section">
+                <h2>📤 Upload Podcast</h2>
+                
+                <div class="upload-area" id="uploadArea">
+                    <p>🎙️ Drag & drop your audio file here</p>
+                    <p>or click to select</p>
+                    <small>Supported: .wav, .mp3, .mpeg, .ogg (Max 50MB)</small>
+                </div>
+                
+                <input type="file" id="audioFile" accept=".wav,.mp3,.mpeg,.ogg" />
+                
+                <div class="file-info" id="fileInfo">
+                    <p>📁 Selected: <strong id="fileName"></strong></p>
+                </div>
+                
+                <button class="btn-submit" id="submitBtn" disabled>
+                    🚀 Process Audio
+                </button>
+            </div>
+            
+            <!-- Right: Results Section -->
+            <div class="results-section">
+                <h2>📊 Results</h2>
+                
+                <div class="message error" id="errorMessage"></div>
+                <div class="message success" id="successMessage"></div>
+                
+                <div class="spinner" id="spinner"></div>
+                
+                <div id="resultsContent" class="hidden">
+                    
+                    <!-- Original Text -->
+                    <div class="result-card">
+                        <h3>📝 Converted Text</h3>
+                        <p id="originalText"></p>
+                        <div class="stats">
+                            <div class="stat">
+                                <div class="stat-label">Characters</div>
+                                <div class="stat-value" id="textLength">0</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Summary -->
+                    <div class="result-card">
+                        <h3>✨ AI-Generated Summary</h3>
+                        <p id="summary"></p>
+                        <div class="stats">
+                            <div class="stat">
+                                <div class="stat-label">Compression</div>
+                                <div class="stat-value" id="compression">0%</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Emotion -->
+                    <div class="result-card">
+                        <h3>🧠 Emotion Detection</h3>
+                        <div>
+                            <strong>Overall Sentiment:</strong>
+                            <span class="emotion-indicator" id="emotionLabel"></span>
+                        </div>
+                        <div class="stats">
+                            <div class="stat">
+                                <div class="stat-label">Polarity</div>
+                                <div class="stat-value" id="polarity">0</div>
+                            </div>
+                            <div class="stat">
+                                <div class="stat-label">Subjectivity</div>
+                                <div class="stat-value" id="subjectivity">0</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Explanation -->
+                    <div class="result-card">
+                        <h3>🔍 Explainable AI</h3>
+                        <p id="explanationText"></p>
+                        <div class="explanation-details">
+                            <strong>📌 Key Terms Identified:</strong>
+                            <div class="keywords" id="keywordsList"></div>
+                        </div>
+                        <div class="stats">
+                            <div class="stat">
+                                <div class="stat-label">Sentences Selected</div>
+                                <div class="stat-value" id="sentencesSelected">0</div>
+                            </div>
+                            <div class="stat">
+                                <div class="stat-label">Total Sentences</div>
+                                <div class="stat-value" id="totalSentences">0</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                </div>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <footer>
+            <p>💡 Built with Flask, RL, and NLP | Powered by Python</p>
+        </footer>
+    </div>
+    
+    <script>
+        // Elements
+        const uploadArea = document.getElementById('uploadArea');
+        const audioFile = document.getElementById('audioFile');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const submitBtn = document.getElementById('submitBtn');
+        const spinner = document.getElementById('spinner');
+        const resultsContent = document.getElementById('resultsContent');
+        const errorMessage = document.getElementById('errorMessage');
+        const successMessage = document.getElementById('successMessage');
+        
+        // Drag and drop
+        uploadArea.addEventListener('click', () => audioFile.click());
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                audioFile.files = files;
+                handleFileSelect();
+            }
+        });
+        
+        // File input change
+        audioFile.addEventListener('change', handleFileSelect);
+        
+        function handleFileSelect() {
+            if (audioFile.files.length > 0) {
+                const file = audioFile.files[0];
+                const fileName_element = file.name.toLowerCase();
+                
+                // Check file extension for audio formats
+                const validExtensions = ['.wav', '.mp3', '.mpeg', '.ogg'];
+                const hasValidExtension = validExtensions.some(ext => fileName_element.endsWith(ext));
+                
+                if (!hasValidExtension) {
+                    showError('❌ Only .wav, .mp3, .mpeg, .ogg files are supported');
+                    audioFile.value = '';
+                    return;
+                }
+                
+                // Check file size (50MB)
+                if (file.size > 50 * 1024 * 1024) {
+                    showError('❌ File size must be less than 50MB');
+                    audioFile.value = '';
+                    return;
+                }
+                
+                fileName.textContent = file.name;
+                fileInfo.classList.add('show');
+                submitBtn.disabled = false;
+                resultsContent.classList.add('hidden');
+            }
+        }
+        
+        // Submit button
+        submitBtn.addEventListener('click', async () => {
+            if (audioFile.files.length === 0) {
+                showError('❌ Please select an audio file');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('audio_file', audioFile.files[0]);
+            
+            // Show loading
+            spinner.classList.add('show');
+            submitBtn.disabled = true;
+            clearMessages();
+            
+            try {
+                const response = await fetch('/process', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    showError(`❌ ${data.error || 'Processing failed'}`);
+                    spinner.classList.remove('show');
+                    submitBtn.disabled = false;
+                    return;
+                }
+                
+                // Display results
+                displayResults(data);
+                showSuccess('✅ Processing completed successfully!');
+            } catch (error) {
+                showError(`❌ Error: ${error.message}`);
+            }
+            
+            spinner.classList.remove('show');
+            submitBtn.disabled = false;
+        });
+        
+        function displayResults(data) {
+            // Original text
+            document.getElementById('originalText').textContent = data.original_text;
+            document.getElementById('textLength').textContent = data.text_length.toLocaleString();
+            
+            // Summary
+            document.getElementById('summary').textContent = data.summary;
+            document.getElementById('compression').textContent = data.compression_ratio;
+            
+            // Emotion
+            const emotionLabel = document.getElementById('emotionLabel');
+            emotionLabel.textContent = data.emotion.label;
+            
+            // Clear previous classes
+            emotionLabel.className = 'emotion-indicator';
+            
+            // Add emotion-specific class
+            if (data.emotion.label.includes('POSITIVE')) {
+                emotionLabel.classList.add('emotion-positive');
+            } else if (data.emotion.label.includes('NEGATIVE')) {
+                emotionLabel.classList.add('emotion-negative');
+            } else {
+                emotionLabel.classList.add('emotion-neutral');
+            }
+            
+            document.getElementById('polarity').textContent = data.emotion.polarity;
+            document.getElementById('subjectivity').textContent = data.emotion.subjectivity;
+            
+            // Explanation
+            document.getElementById('explanationText').textContent = data.explanation.explanation_text;
+            document.getElementById('sentencesSelected').textContent = data.explanation.selected_sentences_count;
+            document.getElementById('totalSentences').textContent = data.explanation.total_sentences;
+            
+            // Keywords
+            const keywordsList = document.getElementById('keywordsList');
+            keywordsList.innerHTML = '';
+            data.explanation.keywords.forEach(keyword => {
+                const tag = document.createElement('span');
+                tag.className = 'keyword-tag';
+                tag.textContent = keyword;
+                keywordsList.appendChild(tag);
+            });
+            
+            // Show results
+            resultsContent.classList.remove('hidden');
+        }
+        
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.add('show');
+        }
+        
+        function showSuccess(message) {
+            successMessage.textContent = message;
+            successMessage.classList.add('show');
+        }
+        
+        function clearMessages() {
+            errorMessage.classList.remove('show');
+            successMessage.classList.remove('show');
+        }
+    </script>
+</body>
+</html>
